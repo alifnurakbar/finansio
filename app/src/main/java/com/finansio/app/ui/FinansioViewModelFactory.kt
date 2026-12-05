@@ -35,7 +35,7 @@ class FinansioViewModelFactory(
                 TransactionFormViewModel(transactionRepository, categoryRepository) as T
             }
             modelClass.isAssignableFrom(TransactionHistoryViewModel::class.java) -> {
-                TransactionHistoryViewModel(transactionRepository) as T
+                TransactionHistoryViewModel(transactionRepository, monthFilterViewModel) as T
             }
             modelClass.isAssignableFrom(com.finansio.app.ui.scanner.ScanResultViewModel::class.java) -> {
                 com.finansio.app.ui.scanner.ScanResultViewModel(aiRepository, categoryRepository, transactionRepository) as T

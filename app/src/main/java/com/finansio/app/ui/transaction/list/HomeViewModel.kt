@@ -10,14 +10,11 @@ import com.finansio.app.ui.SelectedMonth
 import com.finansio.app.util.DateUtils
 import kotlinx.coroutines.flow.*
 
-/** State Beranda: total pemasukan/pengeluaran, saldo, data grafik mingguan, dan 5 transaksi terbaru. */
+/** State Beranda: total pemasukan/pengeluaran, saldo, data grafik mingguan, dan 5 transaksi terbaru, semuanya untuk bulan yang dipilih. */
 class HomeViewModel(
     private val repository: TransactionRepository,
     private val monthFilterViewModel: MonthFilterViewModel
 ) : ViewModel() {
-
-    val transactions: StateFlow<List<TransactionEntity>> = repository.getRecentTransactions(5)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val selectedMonth: StateFlow<SelectedMonth> = monthFilterViewModel.selectedMonth
 
@@ -49,6 +46,12 @@ class HomeViewModel(
             DateUtils.getEndOfMonth(m.year, m.month)
         )
     }
+
+    // 5 transaksi terbaru (income maupun outcome) dari bulan yang dipilih saja, bukan semua bulan.
+    // getByDateRange sudah diurutkan dari tanggal terbaru.
+    val transactions: StateFlow<List<TransactionEntity>> = currentMonthTransactions
+        .map { it.take(5) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val monthlyIncomeData: StateFlow<List<Double>> = currentMonthTransactions.map { txs ->
         calculateWeeklyTotals(txs, TransactionType.INCOME)

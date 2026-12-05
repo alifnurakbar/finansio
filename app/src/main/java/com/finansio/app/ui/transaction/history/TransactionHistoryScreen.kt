@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.finansio.app.ui.components.EmptyStateView
 import com.finansio.app.ui.components.TransactionRow
 
-/** Halaman riwayat semua transaksi dengan pencarian. */
+/** Halaman riwayat transaksi per bulan (mengikuti bulan di Beranda) dengan pencarian. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionHistoryScreen(
@@ -28,7 +28,7 @@ fun TransactionHistoryScreen(
 ) {
     val transactions by viewModel.filteredTransactions.collectAsState()
     val monthLabel by viewModel.monthLabel.collectAsState()
-    val offset by viewModel.currentMonthOffset.collectAsState()
+    val canGoNext by viewModel.canGoNext.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
 
     Scaffold(
@@ -67,7 +67,7 @@ fun TransactionHistoryScreen(
                 )
                 IconButton(
                     onClick = viewModel::nextMonth,
-                    enabled = offset < 0
+                    enabled = canGoNext
                 ) {
                     Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Bulan Berikutnya")
                 }
