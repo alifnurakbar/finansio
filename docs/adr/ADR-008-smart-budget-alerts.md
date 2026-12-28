@@ -16,4 +16,4 @@ Progress bar anggaran hanya berguna jika pengguna membuka halaman Anggaran. Peng
 
 ## Konsekuensi
 - Membutuhkan izin `POST_NOTIFICATIONS` di Android 13+. Jika ditolak, banner di Beranda tetap tampil.
-- Peringatan hanya untuk bulan berjalan; bulan lain cukup ditampilkan sebagai progress bar.
+- Peringatan hanya untuk bulan berjalan dan bulan depan; bulan lain cukup ditampilkan sebagai progress bar. _(Diperbarui 2026-12-28: bulan depan ikut dipantau karena transaksi bisa dicatat dengan tanggal bulan depan. Banner Beranda mengikuti bulan yang dipilih.)_

@@ -93,7 +93,8 @@ fun HomeScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            budgetAlerts.forEach { alert ->
+            // Peringatan mengikuti bulan yang sedang dilihat
+            budgetAlerts.filter { it.month.year == selectedMonth.year && it.month.month == selectedMonth.month }.forEach { alert ->
                 BudgetAlertBanner(alert, onClick = onAlertClick, onDismiss = { onDismissAlert(alert) })
                 Spacer(modifier = Modifier.height(12.dp))
             }
