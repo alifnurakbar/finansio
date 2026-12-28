@@ -6,12 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.style.TextAlign
+import com.finansio.app.util.CurrencyFormatter
 import com.finansio.app.util.CurrencyVisualTransformation
 import com.finansio.app.util.DateUtils
 
@@ -43,6 +47,8 @@ fun TransactionFormScreen(
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val categories by viewModel.categories.collectAsState()
     val isEditing by viewModel.isEditing.collectAsState()
+    val original by viewModel.original.collectAsState()
+    val showReplaceConfirm = remember { mutableStateOf(false) }
 
     val typeOptions = listOf(TransactionType.EXPENSE, TransactionType.INCOME)
 
@@ -57,7 +63,13 @@ fun TransactionFormScreen(
                 onBackClick = onBack
             )
 
-            Column(modifier = Modifier.padding(16.dp)) {
+            // Isian bisa digulir; tombol di bawah selalu terlihat
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
                 // Type Toggle
                 Row(
                     modifier = Modifier
@@ -190,9 +202,20 @@ fun TransactionFormScreen(
                     label = { Text("Catatan (Opsional)") },
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
 
-                Spacer(modifier = Modifier.weight(1f))
-
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                val canSave = amount.isNotBlank() && selectedCategory != null
+                if (isEditing) {
+                    TextButton(
+                        onClick = { viewModel.saveTransaction(asNew = true, onComplete = onBack) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = canSave
+                    ) {
+                        Text("Simpan sebagai transaksi baru")
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -210,18 +233,53 @@ fun TransactionFormScreen(
                     }
 
                     Button(
-                        onClick = { viewModel.saveTransaction(onBack) },
+                        onClick = {
+                            // Ganti kategori sering berarti maksudnya mencatat transaksi lain
+                            if (original != null && original?.categoryId != selectedCategory?.id) {
+                                showReplaceConfirm.value = true
+                            } else {
+                                viewModel.saveTransaction(onComplete = onBack)
+                            }
+                        },
                         modifier = Modifier
                             .weight(if (isEditing) 1f else 2f)
                             .height(56.dp),
-                        enabled = amount.isNotBlank() && selectedCategory != null
+                        enabled = canSave
                     ) {
-                        Text(if (isEditing) "Simpan Perubahan" else "Simpan Transaksi")
+                        Text(if (isEditing) "Simpan Perubahan" else "Simpan Transaksi", textAlign = TextAlign.Center)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+
+    val replaced = original
+    if (showReplaceConfirm.value && replaced != null) {
+        AlertDialog(
+            onDismissRequest = { showReplaceConfirm.value = false },
+            title = { Text("Ubah ${replaced.categoryName} menjadi ${selectedCategory?.name.orEmpty()}?") },
+            text = {
+                Text(
+                    "Transaksi ${replaced.categoryName} ${CurrencyFormatter.formatRupiah(replaced.amount)} " +
+                        "(${DateUtils.formatDisplayDate(replaced.date)}) akan diganti dan tidak ada lagi di riwayat. " +
+                        "Kalau ini uang yang berbeda, simpan sebagai transaksi baru."
+                )
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = {
+                        showReplaceConfirm.value = false
+                        viewModel.saveTransaction(asNew = true, onComplete = onBack)
+                    }) { Text("Simpan sebagai transaksi baru") }
+                    TextButton(onClick = {
+                        showReplaceConfirm.value = false
+                        viewModel.saveTransaction(onComplete = onBack)
+                    }) { Text("Ya, ubah", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { showReplaceConfirm.value = false }) { Text("Batal") }
+                }
+            }
+        )
     }
 }

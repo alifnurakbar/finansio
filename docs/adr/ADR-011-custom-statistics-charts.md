@@ -25,5 +25,5 @@ Prinsip visual mengikuti panduan visualisasi data: satu sumbu, legenda selalu ad
 Warna kategori adalah data milik pengguna (bisa diubah di **Kelola Kategori**), sehingga **sengaja tidak diubah otomatis**. Identitas kategori tetap terbaca lewat legenda bernama.
 
 ## Konsekuensi
-- Compose Charts tetap dipakai untuk grafik di Beranda.
+- Compose Charts tetap dipakai untuk grafik di Beranda. _(Diperbarui 2026-12-28: Beranda kini memakai grafik saldo kustom, `BalanceChart.kt`.)_
 - Grafik kustom lebih mudah disesuaikan, tetapi perawatannya menjadi tanggung jawab proyek ini.

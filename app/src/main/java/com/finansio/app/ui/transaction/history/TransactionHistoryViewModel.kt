@@ -7,7 +7,6 @@ import com.finansio.app.ui.MonthFilterViewModel
 import com.finansio.app.ui.SelectedMonth
 import com.finansio.app.util.DateUtils
 import kotlinx.coroutines.flow.*
-import java.util.Calendar
 
 /**
  * State halaman riwayat: transaksi bulan yang dipilih, difilter berdasarkan kata kunci.
@@ -21,6 +20,9 @@ class TransactionHistoryViewModel(
 
     val searchQuery = MutableStateFlow("")
 
+    /** true = Terbaru (akhir bulan dulu), false = Terlama (tanggal 1 dulu). */
+    val newestFirst = MutableStateFlow(true)
+
     private val selectedMonth: StateFlow<SelectedMonth> = monthFilterViewModel.selectedMonth
 
     val monthLabel: StateFlow<String> = selectedMonth.map { m ->
@@ -29,10 +31,6 @@ class TransactionHistoryViewModel(
         viewModelScope, SharingStarted.WhileSubscribed(5000),
         DateUtils.formatMonthYear(selectedMonth.value.year, selectedMonth.value.month)
     )
-
-    /** Riwayat tidak bisa maju melewati bulan sekarang. */
-    val canGoNext: StateFlow<Boolean> = selectedMonth.map { isBeforeCurrentMonth(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), isBeforeCurrentMonth(selectedMonth.value))
 
     // Transaksi bulan yang dipilih (income maupun outcome), terbaru di atas
     private val allTransactionsForMonth = selectedMonth.flatMapLatest { m ->
@@ -55,8 +53,16 @@ class TransactionHistoryViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    // Dikelompokkan per tanggal, sesuai urutan yang dipilih
+    val dayGroups: StateFlow<List<DayGroup>> = combine(filteredTransactions, newestFirst, ::groupByDay)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setNewestFirst(value: Boolean) {
+        newestFirst.value = value
+    }
+
     fun nextMonth() {
-        if (isBeforeCurrentMonth(selectedMonth.value)) monthFilterViewModel.nextMonth()
+        monthFilterViewModel.nextMonth()
     }
 
     fun previousMonth() {
@@ -65,12 +71,5 @@ class TransactionHistoryViewModel(
 
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
-    }
-
-    private fun isBeforeCurrentMonth(m: SelectedMonth): Boolean {
-        val now = Calendar.getInstance(DateUtils.localeID)
-        val nowYear = now.get(Calendar.YEAR)
-        val nowMonth = now.get(Calendar.MONTH)
-        return m.year < nowYear || (m.year == nowYear && m.month < nowMonth)
     }
 }

@@ -38,13 +38,13 @@ Fitur AI membutuhkan koneksi internet.
 | Catat transaksi | Tambah, ubah, dan hapus pemasukan (*income*) dan pengeluaran (*outcome*) |
 | 📷 Scan struk (AI) | Foto struk dibaca langsung oleh model vision (dibantu teks ML Kit yang disusun per baris) → satu atau beberapa transaksi lengkap dengan kategori, plus pengecekan jumlah item terhadap TOTAL struk |
 | 🎤 Input suara (AI) | Ucapkan transaksi dalam Bahasa Indonesia, misalnya *"beli kopi 15 ribu dan bensin 50 ribu"*, lalu LLM memecahnya menjadi transaksi |
-| Riwayat transaksi | Daftar semua transaksi dengan pencarian |
+| Riwayat transaksi | Daftar semua transaksi per tanggal, urutan Terbaru/Terlama, dengan pencarian |
 | Kategori | Tambah, ubah, dan hapus kategori beserta warnanya |
 
 ### 📊 Analisis
 | Fitur | Keterangan |
 |---|---|
-| Beranda | Saldo bulan berjalan, grafik income/expense, dan transaksi terbaru |
+| Beranda | Saldo bulan berjalan, grafik saldo harian, dan transaksi terbaru |
 | Statistik bulanan | Kartu saldo dengan rasio pengeluaran dan perubahan dibanding bulan lalu, grafik **Tren 6 Bulan**, dan **donat pengeluaran per kategori** yang bisa diketuk |
 | Statistik mingguan | Grafik arus kas harian Senin–Minggu |
 | ✨ AI Cashflow Insight | Analisis pola keuangan bulanan dalam bentuk paragraf |
@@ -96,7 +96,7 @@ Fitur AI membutuhkan koneksi internet.
 | State & asinkron | StateFlow, Kotlin Coroutines |
 | Database lokal | [Room](https://developer.android.com/training/data-storage/room) (versi skema 2, dengan migrasi) |
 | Navigasi | Compose Navigation |
-| Grafik | Grafik kustom dengan Compose `Canvas` (Statistik), [Compose Charts](https://github.com/ehsannarmani/ComposeCharts) (Beranda) |
+| Grafik | Grafik kustom dengan Compose `Canvas` (Beranda dan Statistik) |
 | Jaringan | Retrofit + OkHttp |
 | Pemindaian & OCR | ML Kit Document Scanner, ML Kit Text Recognition v2 |
 | Pengenalan suara | Android `RecognizerIntent` (id-ID) |

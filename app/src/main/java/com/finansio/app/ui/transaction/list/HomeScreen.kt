@@ -1,5 +1,8 @@
 package com.finansio.app.ui.transaction.list
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,11 +12,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import com.finansio.app.data.budget.BudgetAlert
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -29,10 +33,6 @@ import com.finansio.app.ui.components.TransactionRow
 import com.finansio.app.ui.MonthFilterViewModel
 import com.finansio.app.util.CurrencyFormatter
 import com.finansio.app.util.DateUtils
-import ir.ehsannarmani.compose_charts.LineChart
-import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
-import ir.ehsannarmani.compose_charts.models.HorizontalIndicatorProperties
-import ir.ehsannarmani.compose_charts.models.Line
 
 @Composable
 fun HomeScreen(
@@ -50,28 +50,35 @@ fun HomeScreen(
     val balance by viewModel.balance.collectAsState()
     val income by viewModel.totalIncome.collectAsState()
     val expense by viewModel.totalExpense.collectAsState()
-    val monthlyIncomeData by viewModel.monthlyIncomeData.collectAsState()
-    val monthlyExpenseData by viewModel.monthlyExpenseData.collectAsState()
+    val balanceTrend by viewModel.balanceTrend.collectAsState()
     val selectedMonth by monthFilterViewModel.selectedMonth.collectAsState()
+
+    val scrollState = rememberScrollState()
+    // Di ujung bawah, tombol Tanya AI disembunyikan supaya tidak menutupi transaksi terakhir
+    val showChatButton by remember {
+        derivedStateOf { scrollState.maxValue == 0 || scrollState.value < scrollState.maxValue }
+    }
 
     Scaffold(
         floatingActionButton = {
             // Tombol Chat Asisten AI
-            ExtendedFloatingActionButton(
-                onClick = onOpenChat,
-                icon = { Icon(androidx.compose.material.icons.Icons.Rounded.AutoAwesome, contentDescription = null) },
-                text = { Text("Tanya AI", fontWeight = FontWeight.Bold) },
-                containerColor = com.finansio.app.ui.theme.Lavender,
-                contentColor = com.finansio.app.ui.theme.Background,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-            )
+            AnimatedVisibility(visible = showChatButton, enter = fadeIn(), exit = fadeOut()) {
+                ExtendedFloatingActionButton(
+                    onClick = onOpenChat,
+                    icon = { Icon(androidx.compose.material.icons.Icons.Rounded.AutoAwesome, contentDescription = null) },
+                    text = { Text("Tanya AI", fontWeight = FontWeight.Bold) },
+                    containerColor = com.finansio.app.ui.theme.Lavender,
+                    contentColor = com.finansio.app.ui.theme.Background,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                )
+            }
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues = padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(16.dp)
         ) {
             Text(
@@ -111,30 +118,11 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                LineChart(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    data = listOf(
-                        Line(
-                            label = "Income",
-                            values = monthlyIncomeData,
-                            color = SolidColor(MaterialTheme.colorScheme.secondary),
-                            curvedEdges = true
-                        ),
-                        Line(
-                            label = "Expense",
-                            values = monthlyExpenseData,
-                            color = SolidColor(MaterialTheme.colorScheme.error),
-                            curvedEdges = true
-                        )
-                    ),
-                    labelHelperProperties = LabelHelperProperties(
-                        textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
-                    ),
-                    indicatorProperties = HorizontalIndicatorProperties(
-                        textStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface)
-                    )
+                BalanceChart(
+                    trend = balanceTrend,
+                    balanceColor = MaterialTheme.colorScheme.secondary,
+                    incomeColor = MaterialTheme.colorScheme.primary,
+                    expenseColor = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -181,8 +169,6 @@ fun HomeScreen(
                             TransactionRow(transaction = tx, categoryColorHex = null)
                         }
                 }
-                // Ruang supaya transaksi terakhir tidak tertutup tombol Tanya AI
-                Spacer(modifier = Modifier.height(80.dp))
             }
         }
     }
