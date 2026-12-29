@@ -12,7 +12,7 @@ Halaman Statistik digambar ulang dengan komponen kustom berbasis Compose `Canvas
 - **Kartu saldo**: saldo bulan ini, batang rasio Outcome/Income, dan perubahan pengeluaran dibanding bulan lalu.
 - **Tren 6 Bulan** (`GroupedColumnChart`): kolom Income vs Outcome berdampingan, ujung atas membulat 4dp dengan dasar rata, animasi tumbuh, sumbu ringkas (500rb, 2,5jt), dan gridline tipis. Ketuk sebuah periode untuk menyorot dan melihat angka pastinya.
 - **Donat per kategori** (`DonutChart`): cincin tebal dengan celah 2dp antar-segmen, animasi putar, total di tengah, dan ketuk untuk menyorot. Disertai legenda berisi nama, nominal, persen, dan batang tipis.
-- **Mode Minggu**: kolom arus kas harian Senin–Minggu, dengan hari ini disorot.
+- **Mode Minggu**: kolom arus kas harian Senin–Minggu, dengan hari ini disorot. _(Diperbarui 2026-12-28: minggu bisa dipilih, tanggal dan nominal ditulis di grafik, dan kolom kecil diberi tinggi minimum 4dp supaya terlihat.)_
 
 Prinsip visual mengikuti panduan visualisasi data: satu sumbu, legenda selalu ada untuk dua seri atau lebih, teks memakai warna teks (bukan warna seri), dan warna tidak menjadi satu-satunya penanda (ada nama kategori, angka, dan sorotan).
 

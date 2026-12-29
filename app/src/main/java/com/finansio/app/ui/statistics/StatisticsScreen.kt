@@ -52,10 +52,7 @@ fun StatisticsScreen(
     val filterIndex by viewModel.filterIndex.collectAsState()
     val summaries by viewModel.categorySummaries.collectAsState()
     val selectedMonth by monthFilterViewModel.selectedMonth.collectAsState()
-    val weeklyIncome by viewModel.weeklyDailyIncome.collectAsState()
-    val weeklyExpense by viewModel.weeklyDailyExpense.collectAsState()
-    val totalWeeklyIncome by viewModel.weeklyTotalIncome.collectAsState()
-    val totalWeeklyExpense by viewModel.weeklyTotalExpense.collectAsState()
+    val week by viewModel.week.collectAsState()
     val insightState by viewModel.insightState.collectAsState()
     val monthlyIncome by viewModel.monthlyIncome.collectAsState()
     val monthlyExpense by viewModel.monthlyExpense.collectAsState()
@@ -81,27 +78,33 @@ fun StatisticsScreen(
                 if (filterIndex == 0) {
                     // ---------------- MODE MINGGU ----------------
                     item {
-                        SummaryRow(
-                            incomeLabel = "Income minggu ini", income = totalWeeklyIncome,
-                            expenseLabel = "Outcome minggu ini", expense = totalWeeklyExpense
+                        MonthNavigatorBar(
+                            label = DateUtils.formatWeekRange(week.start),
+                            onPrev = viewModel::prevWeek,
+                            onNext = viewModel::nextWeek,
+                            unit = "Minggu"
                         )
                     }
                     item {
-                        val days = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
-                        val data = days.mapIndexed { i, d ->
-                            PeriodTotal(d, weeklyIncome.getOrElse(i) { 0.0 }.toLong(), weeklyExpense.getOrElse(i) { 0.0 }.toLong())
-                        }
+                        val suffix = if (week.offset == 0) "minggu ini" else "seminggu"
+                        SummaryRow(
+                            incomeLabel = "Income $suffix", income = week.days.sumOf { it.income },
+                            expenseLabel = "Outcome $suffix", expense = week.days.sumOf { it.expense }
+                        )
+                    }
+                    item {
                         // Calendar: Minggu = 1, Senin = 2 → indeks 0 untuk Senin
                         val today = (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7
-                        ChartCard(title = "Arus Kas Harian", subtitle = "Pemasukan dan pengeluaran per hari minggu ini") {
-                            if (data.all { it.income == 0L && it.expense == 0L }) {
-                                EmptyChart("Belum ada transaksi minggu ini")
+                        ChartCard(title = "Arus Kas Harian", subtitle = "Pemasukan dan pengeluaran per hari") {
+                            if (week.days.all { it.income == 0L && it.expense == 0L }) {
+                                EmptyChart(if (week.offset == 0) "Belum ada transaksi minggu ini" else "Tidak ada transaksi di minggu ini")
                             } else {
                                 GroupedColumnChart(
-                                    data = data,
+                                    data = week.days,
                                     incomeColor = IncomeColor,
                                     expenseColor = ExpenseColor,
-                                    initialSelected = today
+                                    initialSelected = if (week.offset == 0) today else null,
+                                    showValues = true
                                 )
                             }
                         }

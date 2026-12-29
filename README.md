@@ -46,7 +46,7 @@ Fitur AI membutuhkan koneksi internet.
 |---|---|
 | Beranda | Saldo bulan berjalan, grafik saldo harian, dan transaksi terbaru |
 | Statistik bulanan | Kartu saldo dengan rasio pengeluaran dan perubahan dibanding bulan lalu, grafik **Tren 6 Bulan**, dan **donat pengeluaran per kategori** yang bisa diketuk |
-| Statistik mingguan | Grafik arus kas harian Senin–Minggu |
+| Statistik mingguan | Grafik arus kas harian Senin–Minggu dengan nominal per kolom, bisa pindah minggu |
 | ✨ AI Cashflow Insight | Analisis pola keuangan bulanan dalam bentuk paragraf |
 | 🤖 Chat Asisten Keuangan AI | Tanya jawab bebas, misalnya *"Bulan ini aku paling boros di mana?"*, dijawab berdasarkan data pengguna |
 

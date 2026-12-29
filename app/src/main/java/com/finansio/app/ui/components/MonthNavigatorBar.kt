@@ -21,13 +21,14 @@ import com.finansio.app.ui.theme.SurfaceRaised
 import com.finansio.app.ui.theme.TextPrimary
 import com.finansio.app.ui.theme.TextSecondary
 
-/** Navigasi bulan sebelumnya/berikutnya dengan label bulan. */
+/** Navigasi periode sebelumnya/berikutnya dengan labelnya. [unit] dibacakan pembaca layar: "Bulan" atau "Minggu". */
 @Composable
 fun MonthNavigatorBar(
     label: String,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    unit: String = "Bulan"
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -45,7 +46,7 @@ fun MonthNavigatorBar(
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronLeft,
-                contentDescription = "Bulan Sebelumnya",
+                contentDescription = "$unit Sebelumnya",
                 tint = TextSecondary,
                 modifier = Modifier.size(20.dp)
             )
@@ -70,7 +71,7 @@ fun MonthNavigatorBar(
         ) {
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Bulan Berikutnya",
+                contentDescription = "$unit Berikutnya",
                 tint = TextSecondary,
                 modifier = Modifier.size(20.dp)
             )

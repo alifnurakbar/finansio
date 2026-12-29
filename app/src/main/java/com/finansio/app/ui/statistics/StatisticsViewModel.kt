@@ -3,6 +3,7 @@ package com.finansio.app.ui.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.finansio.app.data.local.dao.CategorySummary
+import com.finansio.app.data.local.entity.TransactionEntity
 import com.finansio.app.data.local.entity.TransactionType
 import com.finansio.app.data.repository.AiRepository
 import com.finansio.app.data.repository.TransactionRepository
@@ -12,6 +13,8 @@ import com.finansio.app.util.CurrencyFormatter
 import com.finansio.app.util.DateUtils
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 
 // State for the AI Cashflow Insight feature
 sealed class InsightUiState {
@@ -35,13 +38,19 @@ class StatisticsViewModel(
     private val _insightState = MutableStateFlow<InsightUiState>(InsightUiState.Idle)
     val insightState: StateFlow<InsightUiState> = _insightState
 
+    /** Minggu yang dilihat di mode Minggu: 0 = minggu ini, -1 = minggu lalu, 1 = minggu depan. */
+    val weekOffset = MutableStateFlow(0)
+
+    fun prevWeek() { weekOffset.value -= 1 }
+    fun nextWeek() { weekOffset.value += 1 }
+
     // Combine filterIndex + selectedMonth so that the query re-runs when either changes
     val categorySummaries: StateFlow<List<CategorySummary>> =
-        combine(filterIndex, selectedMonth) { index, month -> Pair(index, month) }
-            .flatMapLatest { (index, month) ->
-                val start = if (index == 0) DateUtils.getStartOfWeek()
+        combine(filterIndex, selectedMonth, weekOffset) { index, month, week -> Triple(index, month, week) }
+            .flatMapLatest { (index, month, week) ->
+                val start = if (index == 0) DateUtils.getStartOfWeek(week)
                             else DateUtils.getStartOfMonth(month.year, month.month)
-                val end   = if (index == 0) DateUtils.getEndOfWeek()
+                val end   = if (index == 0) DateUtils.getEndOfWeek(start)
                             else DateUtils.getEndOfMonth(month.year, month.month)
                 transactionRepository.getExpenseByCategoryInRange(start, end)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -86,29 +95,15 @@ class StatisticsViewModel(
     val monthlyIncome: StateFlow<Long> = monthlyTotal(TransactionType.INCOME)
     val monthlyExpense: StateFlow<Long> = monthlyTotal(TransactionType.EXPENSE)
 
-    private val currentWeekTransactions =filterIndex.flatMapLatest { index ->
-        if (index == 0) {
-            transactionRepository.getByDateRange(DateUtils.getStartOfWeek(), DateUtils.getEndOfWeek())
-        } else {
-            flowOf(emptyList())
-        }
-    }
-
-    val weeklyDailyIncome: StateFlow<List<Double>> = currentWeekTransactions.map { transactions ->
-        calculateDailyTotals(transactions, TransactionType.INCOME)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(7) { 0.0 })
-
-    val weeklyDailyExpense: StateFlow<List<Double>> = currentWeekTransactions.map { transactions ->
-        calculateDailyTotals(transactions, TransactionType.EXPENSE)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), List(7) { 0.0 })
-
-    val weeklyTotalIncome: StateFlow<Long> = weeklyDailyIncome
-        .map { it.sum().toLong() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
-
-    val weeklyTotalExpense: StateFlow<Long> = weeklyDailyExpense
-        .map { it.sum().toLong() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+    /** Arus kas Senin-Minggu untuk minggu yang dipilih. */
+    val week: StateFlow<WeekCashflow> = weekOffset.flatMapLatest { offset ->
+        val start = DateUtils.getStartOfWeek(offset)
+        transactionRepository.getByDateRange(start, DateUtils.getEndOfWeek(start))
+            .map { WeekCashflow(offset, start, buildWeek(it, start)) }
+    }.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5000),
+        DateUtils.getStartOfWeek().let { WeekCashflow(0, it, buildWeek(emptyList(), it)) }
+    )
 
     fun setFilter(index: Int) {
         filterIndex.value = index
@@ -217,24 +212,34 @@ class StatisticsViewModel(
             )
         }
     }
-
-
-    private fun calculateDailyTotals(
-        transactions: List<com.finansio.app.data.local.entity.TransactionEntity>,
-        type: TransactionType
-    ): List<Double> {
-        val dailyTotals = DoubleArray(7) { 0.0 }
-        val filtered = transactions.filter { it.type == type }
-        for (tx in filtered) {
-            val calendar = java.util.Calendar.getInstance(DateUtils.localeID)
-            calendar.timeInMillis = tx.date
-            var dayIndex = calendar.get(java.util.Calendar.DAY_OF_WEEK) - 2
-            if (dayIndex < 0) dayIndex = 6
-            dailyTotals[dayIndex] += tx.amount.toDouble()
-        }
-        return dailyTotals.toList()
-    }
 }
 
 /** Total pemasukan & pengeluaran untuk satu periode (hari atau bulan) pada grafik kolom. */
-data class PeriodTotal(val label: String, val income: Long, val expense: Long)
+data class PeriodTotal(
+    val label: String,
+    val income: Long,
+    val expense: Long,
+    /** Keterangan lengkap saat periode ini dipilih, misalnya "Jumat, 1 Jan 2027". */
+    val detailLabel: String = label
+)
+
+/** Tujuh hari arus kas, Senin sampai Minggu. */
+data class WeekCashflow(val offset: Int, val start: Long, val days: List<PeriodTotal>)
+
+/** Jumlahkan transaksi per hari mulai dari [weekStart] (Senin pukul 00.00). */
+fun buildWeek(transactions: List<TransactionEntity>, weekStart: Long): List<PeriodTotal> {
+    val shortDay = SimpleDateFormat("EEE", DateUtils.localeID)
+    val dayOfMonth = SimpleDateFormat("d", DateUtils.localeID)
+    val fullDate = SimpleDateFormat("EEEE, d MMM yyyy", DateUtils.localeID)
+    return (0 until 7).map { i ->
+        val start = DateUtils.addDays(weekStart, i)
+        val end = DateUtils.addDays(weekStart, i + 1)
+        val inDay = transactions.filter { it.date in start until end }
+        PeriodTotal(
+            label = "${shortDay.format(Date(start))}\n${dayOfMonth.format(Date(start))}",
+            income = inDay.filter { it.type == TransactionType.INCOME }.sumOf { it.amount },
+            expense = inDay.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount },
+            detailLabel = fullDate.format(Date(start))
+        )
+    }
+}

@@ -27,6 +27,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.finansio.app.ui.theme.SurfaceRaised
@@ -79,6 +80,7 @@ fun LegendDot(color: Color, label: String) {
  * Grafik kolom berpasangan (Income vs Outcome) per periode.
  * Kolom tumbuh dengan animasi, ujung atas membulat 4dp, dasar rata. Ketuk sebuah periode
  * untuk menyorotnya dan melihat angka pastinya di kartu keterangan.
+ * [showValues] menulis nominal ringkas di atas kolom.
  */
 @Composable
 fun GroupedColumnChart(
@@ -87,7 +89,8 @@ fun GroupedColumnChart(
     expenseColor: Color,
     modifier: Modifier = Modifier,
     initialSelected: Int? = null,
-    chartHeight: androidx.compose.ui.unit.Dp = 180.dp
+    chartHeight: androidx.compose.ui.unit.Dp = 180.dp,
+    showValues: Boolean = false
 ) {
     if (data.isEmpty()) return
     var selected by remember(data) { mutableStateOf(initialSelected) }
@@ -98,8 +101,9 @@ fun GroupedColumnChart(
     }
     val textMeasurer = rememberTextMeasurer()
     val axisStyle = TextStyle(color = TextSecondary, fontSize = 10.sp)
-    val labelStyle = TextStyle(color = TextSecondary, fontSize = 11.sp)
-    val labelSelectedStyle = TextStyle(color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    val labelStyle = TextStyle(color = TextSecondary, fontSize = 11.sp, textAlign = TextAlign.Center)
+    val labelSelectedStyle = TextStyle(color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val valueStyle = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold)
     val gridColor = SurfaceRaised
     val maxValue = niceMax(data.maxOf { maxOf(it.income, it.expense) })
 
@@ -117,7 +121,7 @@ fun GroupedColumnChart(
             if (info == null) {
                 Text("Ketuk grafik untuk melihat detail", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             } else {
-                Text(info.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(info.detailLabel, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(incomeColor))
@@ -148,8 +152,9 @@ fun GroupedColumnChart(
                 }
         ) {
             val axisWidth = 40.dp.toPx()
-            val labelArea = 22.dp.toPx()
-            val plotTop = 6.dp.toPx()
+            // Label boleh dua baris (hari dan tanggal)
+            val labelArea = data.maxOf { textMeasurer.measure(it.label, labelSelectedStyle).size.height } + 8.dp.toPx()
+            val plotTop = if (showValues) 32.dp.toPx() else 6.dp.toPx() // ruang nominal di atas kolom tertinggi
             val plotBottom = size.height - labelArea
             val plotHeight = plotBottom - plotTop
             val slot = (size.width - axisWidth) / data.size
@@ -168,7 +173,8 @@ fun GroupedColumnChart(
 
             data.forEachIndexed { i, period ->
                 val centerX = axisWidth + slot * i + slot / 2f
-                val dimmed = selected != null && selected != i
+                // Kolom lain hanya diredupkan bila periode yang dipilih punya transaksi
+                val dimmed = selected != null && selected != i && data.getOrNull(selected!!)?.let { it.income > 0 || it.expense > 0 } == true
                 val alpha = if (dimmed) 0.3f else 1f
 
                 // Sorotan latar untuk periode yang dipilih
@@ -181,12 +187,16 @@ fun GroupedColumnChart(
                     )
                 }
 
+                // Nilai kecil tetap diberi tinggi minimum supaya kolomnya terlihat
+                fun barHeight(value: Long): Float = if (value <= 0) 0f
+                else maxOf((value.toFloat() / maxValue) * plotHeight, 4.dp.toPx()) * progress.value
+
                 listOf(
                     period.income to incomeColor to (centerX - pairGap / 2f - barWidth),
                     period.expense to expenseColor to (centerX + pairGap / 2f)
                 ).forEach { (valueColor, left) ->
                     val (value, color) = valueColor
-                    val h = (value.toFloat() / maxValue) * plotHeight * progress.value
+                    val h = barHeight(value)
                     if (h > 0f) {
                         // Ujung atas membulat, dasar rata
                         val r = minOf(radius, h)
@@ -200,6 +210,22 @@ fun GroupedColumnChart(
                             )
                         }
                         drawPath(path, color.copy(alpha = alpha))
+                    }
+                }
+
+                if (showValues && progress.value == 1f) {
+                    val both = period.income > 0 && period.expense > 0
+                    // Bila ada masuk dan keluar, keduanya ditumpuk di atas kolom yang lebih tinggi
+                    var textBottom = plotBottom - maxOf(barHeight(period.income), barHeight(period.expense)) - 3.dp.toPx()
+                    listOf(period.expense to expenseColor to 1, period.income to incomeColor to -1).forEach { (valueColor, side) ->
+                        val (value, color) = valueColor
+                        if (value > 0) {
+                            val text = textMeasurer.measure(compactRupiah(value), valueStyle.copy(color = color.copy(alpha = alpha)))
+                            val x = if (both) centerX else centerX + side * (pairGap + barWidth) / 2f
+                            val textX = (x - text.size.width / 2f).coerceAtMost(size.width - text.size.width)
+                            drawText(text, topLeft = Offset(textX, textBottom - text.size.height))
+                            textBottom -= text.size.height
+                        }
                     }
                 }
 
